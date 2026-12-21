@@ -24,6 +24,7 @@ if (div) {
     'react': '/infoview/react.production.min.js',
     'react/jsx-runtime': '/infoview/react-jsx-runtime.production.min.js',
     'react-dom': '/infoview/react-dom.production.min.js',
+    'react-dom/client': '/infoview/react-dom-client.production.min.js',
   }
   console.log(imports)
   loadRenderInfoview(imports, [editorApi, div], api => rpc.register(api))
