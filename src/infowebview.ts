@@ -1,4 +1,4 @@
-import { EditorApi, InfoviewApi } from "@leanprover/infoview-api"
+import { ColorTheme, ColorThemeKind, EditorApi, InfoviewApi } from "@leanprover/infoview-api"
 import { EditorRpcApi, Rpc } from "./vscode-lean4/vscode-lean4/src/rpc"
 import { ViewColumn, Disposable, EventEmitter } from "vscode"
 import { IColorTheme, IConfigurationService, IThemeService, IEditorOptions } from "vscode/services"
@@ -77,6 +77,50 @@ export class IFrameInfoWebviewFactory {
     return new IFrameInfoWebview(this.iframe, rpc)
   }
 
+  getCodeTheme(): ColorTheme {
+    const theme = this.themeService.getColorTheme()
+    const builtinThemeByScheme: Record<ColorScheme, ColorThemeKind> = {
+      [ColorScheme.LIGHT]: 'light',
+      [ColorScheme.DARK]: 'dark',
+      [ColorScheme.HIGH_CONTRAST_DARK]: 'high-contrast',
+      [ColorScheme.HIGH_CONTRAST_LIGHT]: 'high-contrast-light',
+    }
+    const builtinTheme = builtinThemeByScheme[theme.type]
+    const themeData = theme as {
+      id?: string
+      isLoaded?: boolean
+      themeTokenColors?: unknown[]
+      tokenColors?: Array<{
+        scope?: string | string[]
+        settings: { foreground?: string; background?: string; fontStyle?: string }
+      }>
+    }
+    if (
+      themeData.isLoaded &&
+      Array.isArray(themeData.themeTokenColors) &&
+      themeData.themeTokenColors.length > 0
+    ) {
+      const rules = themeData.tokenColors
+      if (Array.isArray(rules) && rules.length > 0) {
+        const type =
+          theme.type === ColorScheme.LIGHT || theme.type === ColorScheme.HIGH_CONTRAST_LIGHT
+            ? 'light'
+            : 'dark'
+        const fg = rules[0]?.settings?.foreground ?? theme.getColor('editor.foreground')?.toString()
+        const bg = rules[0]?.settings?.background ?? theme.getColor('editor.background')?.toString()
+        return {
+          name: themeData.id ?? theme.label,
+          displayName: theme.label,
+          type,
+          settings: rules,
+          fg,
+          bg,
+        }
+      }
+    }
+    return builtinTheme
+  }
+
   private updateCssVars() {
     // See also https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/webview/browser/themeing.ts
 
@@ -87,7 +131,7 @@ export class IFrameInfoWebviewFactory {
     const exportedColors = colors.reduce<Record<string, string>>((colors, entry) => {
       const color = theme.getColor(entry.id)
       if (color) {
-          colors['vscode-' + entry.id.replace('.', '-')] = color.toString()
+          colors['vscode-' + entry.id.replace(/\./g, '-')] = color.toString()
       }
       return colors
     }, {})
