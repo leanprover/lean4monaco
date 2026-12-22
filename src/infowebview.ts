@@ -131,7 +131,10 @@ export class IFrameInfoWebviewFactory {
     const exportedColors = colors.reduce<Record<string, string>>((colors, entry) => {
       const color = theme.getColor(entry.id)
       if (color) {
-          colors['vscode-' + entry.id.replace(/\./g, '-')] = color.toString()
+        // Intentionally replace only the first dot rather than all dots.
+        // This matches VS Code's webview themeing.ts,
+        // which `@leanprover/infoview` relies on.
+        colors['vscode-' + entry.id.replace('.', '-')] = color.toString()
       }
       return colors
     }, {})
